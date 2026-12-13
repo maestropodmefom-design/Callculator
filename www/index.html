@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Калькулятор</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: #121212;
+      color: #ffffff;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    .calculator {
+      width: 100%;
+      max-width: 420px;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      padding: 20px;
+    }
+
+    .display {
+      width: 100%;
+      text-align: right;
+      padding: 20px 10px;
+      margin-bottom: 15px;
+      word-wrap: break-word;
+    }
+
+    .history {
+      font-size: 1.2rem;
+      color: #888888;
+      min-height: 28px;
+      margin-bottom: 8px;
+    }
+
+    .result {
+      font-size: 3.2rem;
+      font-weight: 500;
+      overflow-x: auto;
+    }
+
+    .buttons {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+
+    button {
+      height: 72px;
+      border: none;
+      border-radius: 20px;
+      font-size: 1.6rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: transform 0.08s, opacity 0.15s;
+    }
+
+    button:active {
+      transform: scale(0.95);
+      opacity: 0.85;
+    }
+
+    .num {
+      background-color: #242424;
+      color: #ffffff;
+    }
+
+    .func {
+      background-color: #3a3a3a;
+      color: #ff9f0a;
+    }
+
+    .op {
+      background-color: #ff9f0a;
+      color: #ffffff;
+    }
+
+    .zero {
+      grid-column: span 2;
+    }
+  </style>
+</head>
+<body>
+  <div class="calculator">
+    <div class="display">
+      <div class="history" id="history"></div>
+      <div class="result" id="result">0</div>
+    </div>
+
+    <div class="buttons">
+      <button class="func" onclick="clearAll()">C</button>
+      <button class="func" onclick="deleteLast()">⌫</button>
+      <button class="func" onclick="appendOperator('%')">%</button>
+      <button class="op" onclick="appendOperator('/')">÷</button>
+
+      <button class="num" onclick="appendNumber('7')">7</button>
+      <button class="num" onclick="appendNumber('8')">8</button>
+      <button class="num" onclick="appendNumber('9')">9</button>
+      <button class="op" onclick="appendOperator('*')">×</button>
+
+      <button class="num" onclick="appendNumber('4')">4</button>
+      <button class="num" onclick="appendNumber('5')">5</button>
+      <button class="num" onclick="appendNumber('6')">6</button>
+      <button class="op" onclick="appendOperator('-')">−</button>
+
+      <button class="num" onclick="appendNumber('1')">1</button>
+      <button class="num" onclick="appendNumber('2')">2</button>
+      <button class="num" onclick="appendNumber('3')">3</button>
+      <button class="op" onclick="appendOperator('+')">+</button>
+
+      <button class="num zero" onclick="appendNumber('0')">0</button>
+      <button class="num" onclick="appendDot()">.</button>
+      <button class="op" onclick="calculate()">=</button>
+    </div>
+  </div>
+
+  <script>
+    let currentInput = "0";
+    let previousExpression = "";
+    let shouldResetScreen = false;
+
+    const resultEl = document.getElementById("result");
+    const historyEl = document.getElementById("history");
+
+    function updateDisplay() {
+      resultEl.textContent = currentInput;
+      historyEl.textContent = previousExpression;
+    }
+
+    function appendNumber(num) {
+      if (currentInput === "0" || shouldResetScreen) {
+        currentInput = num;
+        shouldResetScreen = false;
+      } else {
+        if (currentInput.length < 15) {
+          currentInput += num;
+        }
+      }
+      updateDisplay();
+    }
+
+    function appendDot() {
+      if (shouldResetScreen) {
+        currentInput = "0.";
+        shouldResetScreen = false;
+        updateDisplay();
+        return;
+      }
+      const parts = currentInput.split(/[\+\-\*\/\%]/);
+      const lastPart = parts[parts.length - 1];
+      if (!lastPart.includes(".")) {
+        currentInput += ".";
+        updateDisplay();
+      }
+    }
+
+    function appendOperator(op) {
+      shouldResetScreen = false;
+      const lastChar = currentInput.slice(-1);
+      if (["+", "-", "*", "/", "%"].includes(lastChar)) {
+        currentInput = currentInput.slice(0, -1) + op;
+      } else {
+        currentInput += op;
+      }
+      updateDisplay();
+    }
+
+    function clearAll() {
+      currentInput = "0";
+      previousExpression = "";
+      shouldResetScreen = false;
+      updateDisplay();
+    }
+
+    function deleteLast() {
+      if (shouldResetScreen) {
+        clearAll();
+        return;
+      }
+      if (currentInput.length > 1) {
+        currentInput = currentInput.slice(0, -1);
+      } else {
+        currentInput = "0";
+      }
+      updateDisplay();
+    }
+
+    function calculate() {
+      try {
+        const sanitized = currentInput.replace(/[^0-9+\-*/.%]/g, "");
+        if (!sanitized) return;
+
+        previousExpression = currentInput
+          .replace(/\*/g, "×")
+          .replace(/\//g, "÷")
+          .replace(/-/g, "−");
+
+        const evalResult = Function('"use strict";return (' + sanitized + ')')();
+
+        if (!isFinite(evalResult) || isNaN(evalResult)) {
+          currentInput = "Ошибка";
+        } else {
+          currentInput = String(Math.round(evalResult * 100000000) / 100000000);
+        }
+        shouldResetScreen = true;
+        updateDisplay();
+      } catch (e) {
+        currentInput = "Ошибка";
+        shouldResetScreen = true;
+        updateDisplay();
+      }
+    }
+  </script>
+</body>
+</html>
